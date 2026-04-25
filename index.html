@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Colour Choice Experiment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; color: #fff; font-family: 'DM Sans', sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+  @keyframes fadeInDot {
+    from { opacity: 0; transform: translate(-50%,-50%) scale(0.6); }
+    to   { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .slide-up { animation: slideUp 0.4s ease both; }
+
+  /* ── SETUP SCREEN ── */
+  #setup-screen {
+    width: 100%; max-width: 520px;
+    padding: 60px 28px;
+    animation: slideUp 0.5s ease both;
+  }
+  #setup-screen h1 {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 32px; font-weight: 700;
+    background: linear-gradient(135deg,#fff 0%,rgba(255,255,255,0.45) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1.2; margin-bottom: 10px;
+  }
+  #setup-screen p { font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.7; margin-bottom: 28px; }
+
+  .setup-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 18px; padding: 24px;
+    margin-bottom: 16px;
+  }
+  .setup-card h3 { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.7); margin-bottom: 6px; }
+  .setup-card p  { font-size: 12px; color: rgba(255,255,255,0.35); line-height: 1.6; margin-bottom: 14px; }
+
+  .steps { counter-reset: step; margin-bottom: 18px; }
+  .step  { display: flex; gap: 12px; margin-bottom: 10px; counter-increment: step; }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: rgba(255,255,255,0.5); margin-top: 1px;
+  }
+  .step-text { font-size: 12px; color: rgba(255,255,255,0.45); line-height: 1.6; }
+  .step-text a { color: #7dd3fc; text-decoration: none; }
+  .step-text a:hover { text-decoration: underline; }
+  .step-text code {
+    background: rgba(255,255,255,0.08); border-radius: 4px;
+    padding: 1px 6px; font-family: 'DM Mono', monospace; font-size: 11px;
+    color: rgba(255,255,255,0.7);
+  }
+
+  input[type="text"] {
+    width: 100%; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+    padding: 11px 14px; font-size: 13px; color: #fff;
+    font-family: 'DM Mono', monospace; outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: rgba(255,255,255,0.3); }
+  input[type="text"]::placeholder { color: rgba(255,255,255,0.2); }
+
+  .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .input-row input { flex: 1; }
+
+  .error-msg { font-size: 11px; color: #f87171; font-family: 'DM Mono', monospace; margin-top: 8px; margin-bottom: 8px; display: none; line-height: 1.6; }
+  .error-msg.show { display: block; }
+
+  .btn-primary {
+    width: 100%; background: #fff; color: #000; border: none;
+    border-radius: 10px; padding: 13px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: opacity 0.2s; margin-top: 4px;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:disabled { opacity: 0.3; cursor: default; }
+
+  /* ── MAIN APP ── */
+  #app { display: none; width: 100%; max-width: 560px; padding: 0 0 60px; }
+
+  .header { padding: 40px 24px 0; animation: slideUp 0.5s ease both; }
+  .header-label { font-size: 11px; letter-spacing: 0.2em; color: rgba(255,255,255,0.3); font-family: 'DM Mono', monospace; margin-bottom: 8px; text-transform: uppercase; }
+  .header h1 {
+    font-family: 'Playfair Display', serif; font-style: italic;
+    font-size: 28px; font-weight: 700;
+    background: linear-gradient(135deg,#fff 0%,rgba(255,255,255,0.5) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1.2;
+  }
+  .header-sub { font-size: 13px; color: rgba(255,255,255,0.35); margin-top: 8px; line-height: 1.6; font-weight: 300; }
+
+  /* tabs */
+  .tabs {
+    display: flex; gap: 4px; margin: 28px 24px 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 4px;
+    animation: slideUp 0.5s 0.1s ease both; opacity: 0;
+    animation-fill-mode: forwards;
+  }
+  .tab-btn {
+    flex: 1; background: transparent;
+    border: 1px solid transparent; border-radius: 10px;
+    padding: 8px 12px; cursor: pointer; color: rgba(255,255,255,0.35);
+    transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  }
+  .tab-btn.active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); color: #fff; }
+  .tab-btn.locked { cursor: default; color: rgba(255,255,255,0.15); }
+  .tab-btn span.label { font-size: 13px; font-weight: 500; }
+  .tab-btn span.sub   { font-size: 10px; font-family: 'DM Mono', monospace; letter-spacing: 0.05em; opacity: 0.6; }
+  .tab-btn .done-tick { color: #6ee7b7; font-size: 10px; margin-left: 4px; }
+
+  /* content */
+  .content { padding: 28px 24px 0; }
+
+  .info-card {
+    border-radius: 18px; padding: 18px 20px;
+    margin-bottom: 20px; transition: all 0.4s ease;
+  }
+  .info-card.default { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
+  .info-card.done    { background: rgba(5,122,85,0.08); border: 1px solid rgba(5,122,85,0.25); }
+  .info-card p { font-size: 13px; color: rgba(255,255,255,0.5); line-height: 1.7; }
+
+  .done-banner { display: flex; align-items: center; gap: 12px; }
+  .done-icon {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(5,122,85,0.3); border: 1px solid rgba(5,122,85,0.5);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .done-banner-text .title { font-size: 13px; color: #6ee7b7; font-weight: 500; }
+  .done-banner-text .sub   { font-size: 11px; color: rgba(255,255,255,0.35); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+  .arena-wrap {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 20px; padding: 28px 0;
+    transition: opacity 0.4s ease;
+  }
+  .arena-wrap.locked { opacity: 0.4; pointer-events: none; }
+
+  #arena1, #arena2 { position: relative; width: 300px; height: 300px; margin: 0 auto; }
+
+  .dot {
+    position: absolute;
+    width: 48px; height: 48px; border-radius: 50%;
+    transform: translate(-50%,-50%);
+    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.12);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1),
+                box-shadow 0.18s ease,
+                border 0.18s ease;
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeInDot 0.4s ease both;
+    opacity: 0; animation-fill-mode: forwards;
+  }
+  .dot:hover { transform: translate(-50%,-50%) scale(1.13); box-shadow: 0 6px 24px rgba(0,0,0,0.4); border-color: rgba(255,255,255,0.45); }
+  .dot.selected { border: 3px solid #fff !important; box-shadow: 0 0 0 4px rgba(255,255,255,0.22), 0 8px 32px rgba(0,0,0,0.5) !important; transform: translate(-50%,-50%) scale(1.08) !important; }
+  .dot.disabled { cursor: default; }
+  .dot svg { display: none; }
+  .dot.selected svg { display: block; }
+
+  .arena-center {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    text-align: center; pointer-events: none;
+  }
+  .arena-center .icon { font-size: 26px; font-family: 'DM Mono', monospace; color: rgba(255,255,255,0.13); line-height: 1; }
+  .arena-center .hint { font-size: 11px; color: rgba(255,255,255,0.28); font-family: 'DM Mono', monospace; margin-top: 4px; }
+  .arena-center .recorded { font-size: 13px; color: rgba(255,255,255,0.45); font-family: 'DM Mono', monospace; }
+
+  /* confirm bar */
+  .confirm-bar {
+    margin-top: 18px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    animation: slideUp 0.22s ease both;
+  }
+  .confirm-bar .left { display: flex; align-items: center; gap: 10px; }
+  .confirm-bar .colour-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); flex-shrink: 0; }
+  .confirm-bar .name { font-size: 13px; font-weight: 500; }
+  .confirm-bar .note { font-size: 11px; color: rgba(255,255,255,0.38); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .confirm-bar .btns { display: flex; gap: 8px; }
+
+  .btn-ghost {
+    background: transparent; border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.5); border-radius: 8px;
+    padding: 7px 14px; cursor: pointer; font-size: 12px; transition: all 0.15s;
+  }
+  .btn-ghost:hover { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.8); }
+
+  .btn-confirm {
+    background: #fff; border: none; color: #000;
+    border-radius: 8px; padding: 7px 18px;
+    cursor: pointer; font-size: 12px; font-weight: 600; transition: opacity 0.15s;
+  }
+  .btn-confirm:hover { opacity: 0.85; }
+
+  .footer-row { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .footer-count { font-size: 11px; color: rgba(255,255,255,0.22); font-family: 'DM Mono', monospace; }
+
+  .btn-next {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; border-radius: 8px; padding: 6px 16px;
+    cursor: pointer; font-size: 12px; transition: all 0.15s;
+  }
+  .btn-next:hover { background: rgba(255,255,255,0.13); }
+
+  /* ── RESULTS ── */
+  .results-section {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 18px; padding: 22px;
+    margin-bottom: 16px;
+  }
+  .results-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+  .results-title { font-size: 14px; font-weight: 600; }
+  .results-meta  { font-size: 11px; color: rgba(255,255,255,0.35); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .results-expected { font-size: 11px; color: rgba(255,255,255,0.28); font-family: 'DM Mono', monospace; }
+
+  .stat-badge {
+    border-radius: 12px; padding: 12px 16px; margin-bottom: 16px;
+  }
+  .stat-badge.random { background: rgba(5,122,85,0.14); border: 1px solid rgba(5,122,85,0.38); }
+  .stat-badge.biased { background: rgba(217,119,6,0.14); border: 1px solid rgba(217,119,6,0.38); }
+  .stat-badge-top { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+  .stat-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .stat-dot.green { background: #057a55; box-shadow: 0 0 7px #057a55; }
+  .stat-dot.orange { background: #d97706; box-shadow: 0 0 7px #d97706; }
+  .stat-label { font-size: 12px; font-family: 'DM Mono', monospace; letter-spacing: 0.07em; }
+  .stat-label.green  { color: #6ee7b7; }
+  .stat-label.orange { color: #fcd34d; }
+  .stat-details { font-size: 11px; color: rgba(255,255,255,0.33); font-family: 'DM Mono', monospace; line-height: 1.8; }
+  .stat-details .highlight { color: #fcd34d; }
+
+  .bar-row { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  .bar-swatch { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.18); }
+  .bar-label  { font-size: 12px; color: rgba(255,255,255,0.48); font-family: 'DM Mono', monospace; width: 108px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track  { flex: 1; background: rgba(255,255,255,0.06); border-radius: 4px; height: 10px; overflow: hidden; }
+  .bar-fill   { height: 100%; border-radius: 4px; background: rgba(255,255,255,0.18); transition: width 0.65s ease; }
+  .bar-fill.highlight { }
+  .bar-count  { font-size: 13px; color: rgba(255,255,255,0.38); font-family: 'DM Mono', monospace; width: 26px; text-align: right; }
+  .bar-count.highlight { color: #fff; }
+
+  .waiting-msg { font-size: 12px; color: rgba(255,255,255,0.28); font-family: 'DM Mono', monospace; margin-bottom: 14px; }
+
+  .legend-card {
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 16px 20px;
+    font-size: 12px; color: rgba(255,255,255,0.33); line-height: 1.8;
+    margin-bottom: 16px;
+  }
+  .legend-title { margin-bottom: 6px; font-weight: 500; color: rgba(255,255,255,0.48); }
+  .legend-note  { margin-top: 6px; color: rgba(255,255,255,0.22); }
+
+  /* clear button */
+  .clear-wrap { display: flex; justify-content: center; margin-top: 8px; }
+  .btn-clear {
+    background: transparent; border: 1px solid rgba(255,80,80,0.22);
+    color: rgba(255,100,100,0.45); border-radius: 8px;
+    padding: 7px 18px; cursor: pointer; font-size: 11px;
+    font-family: 'DM Mono', monospace; letter-spacing: 0.05em; transition: all 0.2s;
+  }
+  .btn-clear:hover { border-color: rgba(255,80,80,0.5); color: rgba(255,120,120,0.8); }
+  .clear-confirm {
+    display: none; align-items: center; gap: 10px;
+    background: rgba(255,50,50,0.07); border: 1px solid rgba(255,80,80,0.28);
+    border-radius: 10px; padding: 10px 14px;
+    animation: slideUp 0.2s ease both;
+  }
+  .clear-confirm.show { display: flex; }
+  .clear-confirm span { font-size: 12px; color: rgba(255,150,150,0.75); font-family: 'DM Mono', monospace; }
+  .btn-cancel-clear { background: transparent; border: 1px solid rgba(255,255,255,0.14); color: rgba(255,255,255,0.38); border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 11px; }
+  .btn-delete { background: rgba(220,38,38,0.75); border: none; color: #fff; border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 11px; font-weight: 600; }
+
+  /* spinner */
+  .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.12); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+
+  /* loading overlay */
+  #loading-overlay {
+    position: fixed; inset: 0;
+    background: #0a0a0f;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 14px; z-index: 999;
+    transition: opacity 0.4s ease;
+  }
+  #loading-overlay .spinner { width: 28px; height: 28px; }
+  #loading-overlay p { font-size: 13px; color: rgba(255,255,255,0.3); font-family: 'DM Mono', monospace; }
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <p>Loading…</p>
+</div>
+
+<!-- Setup screen -->
+<div id="setup-screen" style="display:none">
+  <div style="font-size:11px;letter-spacing:0.2em;color:rgba(255,255,255,0.28);font-family:'DM Mono',monospace;margin-bottom:10px;text-transform:uppercase">Perceptual Bias Study</div>
+  <h1>The Colour Choice Experiment</h1>
+  <p>To collect responses from multiple people, this experiment uses <strong style="color:rgba(255,255,255,0.6)">JSONBin.io</strong> as a free shared database. Takes 2 minutes to set up — you only do this once.</p>
+
+  <div class="setup-card">
+    <h3>Step 1 — Create a free JSONBin account</h3>
+    <p>JSONBin stores your experiment data in the cloud so all participants' responses accumulate in one place.</p>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-text">Go to <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> and sign up (free, no credit card)</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-text">After logging in, click <strong>API Keys</strong> in the left sidebar and copy your <code>Master Key</code></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-text">Paste it below and click <strong>Initialise</strong> — the database bins are created automatically</div></div>
+    </div>
+    <div class="input-row">
+      <input type="text" id="api-key-input" placeholder="$2a$10$xxxxxxxxxxxxxxxxxxxx  (your Master Key)" autocomplete="off"/>
+    </div>
+    <div class="error-msg" id="api-error">Could not connect. Check your API key and try again.</div>
+    <button class="btn-primary" id="init-btn" onclick="initialise()">
+      Initialise Experiment Database
+    </button>
+  </div>
+
+  <div class="setup-card" style="border-color:rgba(255,255,255,0.05)">
+    <h3 style="color:rgba(255,255,255,0.4)">Already set up?</h3>
+    <p>If you've already initialised, paste your API key and Bin IDs to reconnect.</p>
+    <div class="input-row">
+      <input type="text" id="reconnect-key" placeholder="API Master Key" autocomplete="off"/>
+    </div>
+    <div class="input-row">
+      <input type="text" id="reconnect-bin1" placeholder="Phase 1 Bin ID  (e.g. 66a1b2c3…)" autocomplete="off"/>
+      <input type="text" id="reconnect-bin2" placeholder="Phase 2 Bin ID" autocomplete="off"/>
+    </div>
+    <div class="error-msg" id="reconnect-error">Could not reconnect. Check your IDs.</div>
+    <button class="btn-primary" style="background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.15)" id="reconnect-btn" onclick="reconnect()">
+      Reconnect
+    </button>
+  </div>
+</div>
+
+<!-- Main app -->
+<div id="app">
+  <div class="header">
+    <div class="header-label">Perceptual Bias Study</div>
+    <h1 class="header-h1" style="font-family:'Playfair Display',serif;font-style:italic;font-size:28px;font-weight:700;background:linear-gradient(135deg,#fff 0%,rgba(255,255,255,0.5) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2">The Colour Choice Experiment</h1>
+    <p class="header-sub" id="total-count">Two rounds · 0 total responses</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" id="tab-phase1" onclick="switchTab('phase1')">
+      <span class="label">Phase 1 <span class="done-tick" id="tick1" style="display:none">✓</span></span>
+      <span class="sub">Position</span>
+    </button>
+    <button class="tab-btn locked" id="tab-phase2" onclick="switchTab('phase2')">
+      <span class="label">Phase 2 <span class="done-tick" id="tick2" style="display:none">✓</span></span>
+      <span class="sub">Colour</span>
+    </button>
+    <button class="tab-btn locked" id="tab-results" onclick="switchTab('results')">
+      <span class="label">Results</span>
+      <span class="sub">Analysis</span>
+    </button>
+  </div>
+
+  <div class="content">
+
+    <!-- PHASE 1 -->
+    <div id="panel-phase1">
+      <div class="info-card default" id="info1">
+        <p>All circles are identical. Pick whichever one <em>feels right</em> — there are no wrong answers.</p>
+      </div>
+      <div class="arena-wrap" id="arena-wrap1">
+        <div id="arena1">
+          <div class="arena-center" id="center1">
+            <div class="icon">◯</div>
+            <div class="hint">pick one</div>
+          </div>
+        </div>
+      </div>
+      <div class="confirm-bar" id="confirm1" style="display:none">
+        <div class="left">
+          <div>
+            <div class="name" id="confirm1-name"></div>
+            <div class="note">This is your one pick — confirm to lock it in</div>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="btn-ghost" onclick="redoPick(1)">Redo</button>
+          <button class="btn-confirm" onclick="confirmPick(1)">Confirm</button>
+        </div>
+      </div>
+      <div class="footer-row">
+        <div class="footer-count" id="count1-label">0 responses recorded</div>
+        <button class="btn-next" id="next1-btn" style="display:none" onclick="switchTab('phase2')">Phase 2 →</button>
+      </div>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div id="panel-phase2" style="display:none">
+      <div class="info-card default" id="info2">
+        <p>Now each circle has a different colour. Pick the one you're most drawn to.</p>
+      </div>
+      <div class="arena-wrap" id="arena-wrap2">
+        <div id="arena2">
+          <div class="arena-center" id="center2">
+            <div class="icon">◉</div>
+            <div class="hint">pick one</div>
+          </div>
+        </div>
+      </div>
+      <div class="confirm-bar" id="confirm2" style="display:none">
+        <div class="left">
+          <div class="colour-swatch" id="confirm2-swatch"></div>
+          <div>
+            <div class="name" id="confirm2-name"></div>
+            <div class="note">This is your one pick — confirm to lock it in</div>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="btn-ghost" onclick="redoPick(2)">Redo</button>
+          <button class="btn-confirm" onclick="confirmPick(2)">Confirm</button>
+        </div>
+      </div>
+      <div class="footer-row">
+        <div class="footer-count" id="count2-label">0 responses recorded</div>
+        <button class="btn-next" id="next2-btn" style="display:none" onclick="switchTab('results')">View Results →</button>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="panel-results" style="display:none">
+
+      <div class="results-section">
+        <div class="results-header">
+          <div>
+            <div class="results-title">Phase 1 — Position Bias</div>
+            <div class="results-meta" id="r1-meta">0 picks · 10 positions</div>
+          </div>
+          <div class="results-expected" id="r1-expected">expected — per slot</div>
+        </div>
+        <div id="stat-badge1"></div>
+        <div id="bars1"></div>
+      </div>
+
+      <div class="results-section">
+        <div class="results-header">
+          <div>
+            <div class="results-title">Phase 2 — Colour Preference</div>
+            <div class="results-meta" id="r2-meta">0 picks · 10 colours</div>
+          </div>
+          <div class="results-expected" id="r2-expected">expected — per colour</div>
+        </div>
+        <div id="stat-badge2"></div>
+        <div id="bars2"></div>
+      </div>
+
+      <div class="legend-card">
+        <div class="legend-title">How to read this</div>
+        <div><span style="color:#6ee7b7">● Green</span> — p ≥ 0.05, picks look random, no evidence of bias</div>
+        <div><span style="color:#fcd34d">● Orange</span> — p &lt; 0.05, picks are non-uniform, bias detected</div>
+        <div class="legend-note">Responses accumulate across all participants. 30+ responses makes the chi-square test statistically meaningful.</div>
+      </div>
+
+      <div class="clear-wrap">
+        <button class="btn-clear" id="clear-btn" onclick="showClearConfirm()">⚠ Clear all data</button>
+        <div class="clear-confirm" id="clear-confirm">
+          <span>Delete all responses?</span>
+          <button class="btn-cancel-clear" onclick="hideClearConfirm()">Cancel</button>
+          <button class="btn-delete" onclick="clearAllData()">Delete</button>
+        </div>
+      </div>
+
+      <!-- Bin IDs for sharing -->
+      <div style="margin-top:24px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:16px 20px">
+        <div style="font-size:12px;font-weight:500;color:rgba(255,255,255,0.45);margin-bottom:10px">Your database credentials</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.28);font-family:'DM Mono',monospace;line-height:2">
+          <div>Phase 1 Bin: <span id="show-bin1" style="color:rgba(255,255,255,0.55)">—</span></div>
+          <div>Phase 2 Bin: <span id="show-bin2" style="color:rgba(255,255,255,0.55)">—</span></div>
+          <div style="margin-top:6px;color:rgba(255,255,255,0.18)">Save these + your API key to reconnect on any device via the setup screen.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<script>
+// ─────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────
+const CIRCLE_COUNT = 10;
+const COLORS = [
+  { name: "Cobalt Blue",   hex: "#1a56db" },
+  { name: "Crimson Red",   hex: "#e02424" },
+  { name: "Forest Green",  hex: "#057a55" },
+  { name: "Amber",         hex: "#d97706" },
+  { name: "Violet",        hex: "#7e3af2" },
+  { name: "Rose",          hex: "#e4538a" },
+  { name: "Teal",          hex: "#0694a2" },
+  { name: "Burnt Orange",  hex: "#c2500f" },
+  { name: "Slate",         hex: "#4b5563" },
+  { name: "Lime",          hex: "#4aab2d" },
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let API_KEY = "", BIN1 = "", BIN2 = "";
+let picks1 = [], picks2 = [];
+let currentPick1 = null, currentPick2 = null;
+let userDone1 = false, userDone2 = false;
+let userChoice1 = null, userChoice2 = null;
+let activeTab = "phase1";
+
+// ─────────────────────────────────────────────
+// JSONBIN HELPERS
+// ─────────────────────────────────────────────
+async function createBin(apiKey, name, data) {
+  const res = await fetch("https://api.jsonbin.io/v3/b", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Master-Key": apiKey,
+      "X-Bin-Name": name
+    },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`${res.status}: ${err.message || res.statusText}`);
+  }
+  const j = await res.json();
+  return j.metadata.id;
+}
+
+async function readBin(apiKey, binId) {
+  const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
+    headers: { "X-Master-Key": apiKey }
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`${res.status}: ${err.message || res.statusText}`);
+  }
+  const j = await res.json();
+  return j.record;
+}
+
+async function updateBin(apiKey, binId, data) {
+  const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Master-Key": apiKey
+    },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`${res.status}: ${err.message || res.statusText}`);
+  }
+}
+
+// ─────────────────────────────────────────────
+// SETUP / INIT
+// ─────────────────────────────────────────────
+async function initialise() {
+  const key = document.getElementById("api-key-input").value.trim();
+  if (!key) return;
+  const btn = document.getElementById("init-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Creating bins…';
+  const errEl = document.getElementById("api-error");
+  errEl.classList.remove("show");
+  try {
+    const b1 = await createBin(key, "colour-bias-phase1", { picks: [] });
+    const b2 = await createBin(key, "colour-bias-phase2", { picks: [] });
+    saveCredentials(key, b1, b2);
+    launchApp();
+  } catch(e) {
+    errEl.textContent = "Could not connect: " + e.message + ". Make sure you copied the Master Key (starts with $2a$10$…) from the API Keys page.";
+    errEl.classList.add("show");
+    btn.disabled = false;
+    btn.textContent = "Initialise Experiment Database";
+  }
+}
+
+async function reconnect() {
+  const key  = document.getElementById("reconnect-key").value.trim();
+  const bin1 = document.getElementById("reconnect-bin1").value.trim();
+  const bin2 = document.getElementById("reconnect-bin2").value.trim();
+  if (!key || !bin1 || !bin2) return;
+  const btn = document.getElementById("reconnect-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Connecting…';
+  document.getElementById("reconnect-error").classList.remove("show");
+  try {
+    await readBin(key, bin1);
+    await readBin(key, bin2);
+    saveCredentials(key, bin1, bin2);
+    launchApp();
+  } catch(e) {
+    document.getElementById("reconnect-error").classList.add("show");
+    btn.disabled = false;
+    btn.textContent = "Reconnect";
+  }
+}
+
+function saveCredentials(key, b1, b2) {
+  API_KEY = key; BIN1 = b1; BIN2 = b2;
+  localStorage.setItem("cb_key", key);
+  localStorage.setItem("cb_bin1", b1);
+  localStorage.setItem("cb_bin2", b2);
+}
+
+// ─────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────
+async function boot() {
+  // restore credentials
+  const k  = localStorage.getItem("cb_key");
+  const b1 = localStorage.getItem("cb_bin1");
+  const b2 = localStorage.getItem("cb_bin2");
+
+  if (k && b1 && b2) {
+    API_KEY = k; BIN1 = b1; BIN2 = b2;
+    try {
+      await loadData();
+      hideLoading();
+      launchApp();
+      return;
+    } catch(e) { /* fall through to setup */ }
+  }
+  hideLoading();
+  document.getElementById("setup-screen").style.display = "block";
+}
+
+function hideLoading() {
+  const el = document.getElementById("loading-overlay");
+  el.style.opacity = "0";
+  setTimeout(() => el.style.display = "none", 400);
+}
+
+async function launchApp() {
+  await loadData();
+  // restore session
+  const s1 = sessionStorage.getItem("user_pick1");
+  const s2 = sessionStorage.getItem("user_pick2");
+  if (s1 !== null) { userDone1 = true; userChoice1 = parseInt(s1); }
+  if (s2 !== null) { userDone2 = true; userChoice2 = parseInt(s2); }
+
+  document.getElementById("setup-screen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+
+  buildArena(1);
+  buildArena(2);
+  updateTabStates();
+  renderPhase1();
+  renderPhase2();
+
+  if (s1 !== null && s2 !== null) switchTab("results");
+  else if (s1 !== null) switchTab("phase2");
+
+  document.getElementById("show-bin1").textContent = BIN1;
+  document.getElementById("show-bin2").textContent = BIN2;
+}
+
+async function loadData() {
+  const d1 = await readBin(API_KEY, BIN1);
+  const d2 = await readBin(API_KEY, BIN2);
+  picks1 = d1.picks || [];
+  picks2 = d2.picks || [];
+}
+
+// ─────────────────────────────────────────────
+// ARENA BUILDER
+// ─────────────────────────────────────────────
+function circlePositions(count, radius, cx, cy) {
+  return Array.from({ length: count }, (_, i) => {
+    const a = (2 * Math.PI * i) / count - Math.PI / 2;
+    return { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) };
+  });
+}
+
+function buildArena(phase) {
+  const arenaEl = document.getElementById(`arena${phase}`);
+  // remove old dots
+  arenaEl.querySelectorAll(".dot").forEach(d => d.remove());
+  const size = 300, cx = size/2, cy = size/2, radius = 108;
+  const positions = circlePositions(CIRCLE_COUNT, radius, cx, cy);
+  positions.forEach((pos, i) => {
+    const dot = document.createElement("div");
+    dot.className = "dot";
+    dot.id = `dot${phase}-${i}`;
+    dot.style.left = pos.x + "px";
+    dot.style.top  = pos.y + "px";
+    dot.style.background = phase === 1 ? "#6b7280" : COLORS[i].hex;
+    dot.style.animationDelay = (i * 45) + "ms";
+    dot.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><polyline points="3,9 7,13 15,5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    dot.addEventListener("click", () => onDotClick(phase, i));
+    // tooltip
+    dot.addEventListener("mouseenter", function() {
+      if (this.classList.contains("selected") || this.classList.contains("disabled")) return;
+      showTooltip(this, phase === 1 ? `Position ${i+1}` : COLORS[i].name);
+    });
+    dot.addEventListener("mouseleave", hideTooltip);
+    arenaEl.appendChild(dot);
+  });
+}
+
+// ─────────────────────────────────────────────
+// TOOLTIP
+// ─────────────────────────────────────────────
+let tipEl = null;
+function showTooltip(anchor, text) {
+  hideTooltip();
+  tipEl = document.createElement("div");
+  tipEl.style.cssText = "position:fixed;background:rgba(0,0,0,0.82);color:#fff;font-size:11px;padding:3px 9px;border-radius:6px;pointer-events:none;font-family:'DM Mono',monospace;z-index:999;white-space:nowrap";
+  tipEl.textContent = text;
+  document.body.appendChild(tipEl);
+  const r = anchor.getBoundingClientRect();
+  tipEl.style.left = (r.left + r.width/2 - tipEl.offsetWidth/2) + "px";
+  tipEl.style.top  = (r.bottom + 6) + "px";
+}
+function hideTooltip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+
+// ─────────────────────────────────────────────
+// PICK LOGIC
+// ─────────────────────────────────────────────
+function onDotClick(phase, index) {
+  if (phase === 1 && (userDone1 || currentPick1 !== null)) return;
+  if (phase === 2 && (userDone2 || currentPick2 !== null)) return;
+  hideTooltip();
+
+  if (phase === 1) {
+    currentPick1 = index;
+    highlightDot(1, index);
+    showConfirmBar(1);
+  } else {
+    currentPick2 = index;
+    highlightDot(2, index);
+    showConfirmBar(2);
+  }
+}
+
+function highlightDot(phase, index) {
+  document.querySelectorAll(`#arena${phase} .dot`).forEach((d, i) => {
+    d.classList.toggle("selected", i === index);
+    d.classList.toggle("disabled", true);
+  });
+  // update center
+  const center = document.getElementById(`center${phase}`);
+  center.innerHTML = `<div class="recorded">#${(phase===1?picks1:picks2).length + 1} ready</div>`;
+}
+
+function showConfirmBar(phase) {
+  const bar = document.getElementById(`confirm${phase}`);
+  bar.style.display = "flex";
+  if (phase === 1) {
+    document.getElementById("confirm1-name").textContent = `Position ${currentPick1 + 1} selected`;
+  } else {
+    document.getElementById("confirm2-swatch").style.background = COLORS[currentPick2].hex;
+    document.getElementById("confirm2-name").textContent = COLORS[currentPick2].name;
+  }
+}
+
+function redoPick(phase) {
+  if (phase === 1) {
+    currentPick1 = null;
+    document.querySelectorAll("#arena1 .dot").forEach(d => { d.classList.remove("selected","disabled"); });
+    document.getElementById("confirm1").style.display = "none";
+    document.getElementById("center1").innerHTML = `<div class="icon">◯</div><div class="hint">pick one</div>`;
+  } else {
+    currentPick2 = null;
+    document.querySelectorAll("#arena2 .dot").forEach(d => { d.classList.remove("selected","disabled"); });
+    document.getElementById("confirm2").style.display = "none";
+    document.getElementById("center2").innerHTML = `<div class="icon">◉</div><div class="hint">pick one</div>`;
+  }
+}
+
+async function confirmPick(phase) {
+  const bar = document.getElementById(`confirm${phase}`);
+  bar.style.display = "none";
+
+  if (phase === 1) {
+    picks1.push(currentPick1);
+    userDone1 = true; userChoice1 = currentPick1;
+    try { sessionStorage.setItem("user_pick1", currentPick1); } catch(_) {}
+    await updateBin(API_KEY, BIN1, { picks: picks1 });
+    lockArena(1, userChoice1);
+    showDoneBanner(1, `Position ${userChoice1 + 1} recorded`, "One response per session · heading to Phase 2…");
+    document.getElementById("next1-btn").style.display = "inline-block";
+    document.getElementById("tick1").style.display = "inline";
+    updateTabStates();
+    updateCounts();
+    setTimeout(() => switchTab("phase2"), 800);
+  } else {
+    picks2.push(currentPick2);
+    userDone2 = true; userChoice2 = currentPick2;
+    try { sessionStorage.setItem("user_pick2", currentPick2); } catch(_) {}
+    await updateBin(API_KEY, BIN2, { picks: picks2 });
+    lockArena(2, userChoice2);
+    showDoneBanner(2, `${COLORS[userChoice2].name} recorded`, "One response per session · see your results below…", COLORS[userChoice2].hex);
+    document.getElementById("next2-btn").style.display = "inline-block";
+    document.getElementById("tick2").style.display = "inline";
+    updateTabStates();
+    updateCounts();
+    setTimeout(() => switchTab("results"), 800);
+  }
+}
+
+function lockArena(phase, choice) {
+  document.getElementById(`arena-wrap${phase}`).classList.add("locked");
+  // keep selection visible
+  document.querySelectorAll(`#arena${phase} .dot`).forEach((d, i) => {
+    d.classList.remove("disabled");
+    if (i === choice) d.classList.add("selected");
+  });
+  const center = document.getElementById(`center${phase}`);
+  center.innerHTML = `<div class="recorded">#${phase===1?picks1.length:picks2.length} recorded</div>`;
+}
+
+function showDoneBanner(phase, title, sub, swatchColor) {
+  const card = document.getElementById(`info${phase}`);
+  card.classList.remove("default");
+  card.classList.add("done");
+  let iconHTML = swatchColor
+    ? `<div style="width:32px;height:32px;border-radius:50%;background:${swatchColor};border:2px solid rgba(255,255,255,0.3);flex-shrink:0"></div>`
+    : `<div class="done-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polyline points="2,7 5,10 12,3" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+  card.innerHTML = `<div class="done-banner">${iconHTML}<div class="done-banner-text"><div class="title">${title}</div><div class="sub">${sub}</div></div></div>`;
+}
+
+// ─────────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────────
+function switchTab(tab) {
+  if (tab === "phase2" && !userDone1) return;
+  if (tab === "results" && !(userDone1 && userDone2)) return;
+  activeTab = tab;
+  ["phase1","phase2","results"].forEach(t => {
+    document.getElementById(`panel-${t}`).style.display = t === tab ? "block" : "none";
+    const btn = document.getElementById(`tab-${t}`);
+    btn.classList.toggle("active", t === tab);
+  });
+  if (tab === "results") renderResults();
+}
+
+function updateTabStates() {
+  const t2 = document.getElementById("tab-phase2");
+  const tr = document.getElementById("tab-results");
+  if (userDone1) t2.classList.remove("locked"); else t2.classList.add("locked");
+  if (userDone1 && userDone2) tr.classList.remove("locked"); else tr.classList.add("locked");
+}
+
+// ─────────────────────────────────────────────
+// RENDER helpers
+// ─────────────────────────────────────────────
+function updateCounts() {
+  document.getElementById("total-count").textContent = `Two rounds · ${picks1.length + picks2.length} total responses`;
+  document.getElementById("count1-label").textContent = `${picks1.length} response${picks1.length!==1?"s":""} recorded`;
+  document.getElementById("count2-label").textContent = `${picks2.length} response${picks2.length!==1?"s":""} recorded`;
+}
+
+function renderPhase1() {
+  updateCounts();
+  if (userDone1) {
+    lockArena(1, userChoice1);
+    showDoneBanner(1, `Position ${userChoice1 + 1} recorded`, "One response per session");
+    document.getElementById("next1-btn").style.display = "inline-block";
+    document.getElementById("tick1").style.display = "inline";
+  }
+}
+
+function renderPhase2() {
+  updateCounts();
+  if (userDone2) {
+    lockArena(2, userChoice2);
+    showDoneBanner(2, `${COLORS[userChoice2].name} recorded`, "One response per session", COLORS[userChoice2].hex);
+    document.getElementById("next2-btn").style.display = "inline-block";
+    document.getElementById("tick2").style.display = "inline";
+  }
+}
+
+function renderResults() {
+  // reload latest from bins for freshness
+  loadData().then(() => {
+    updateCounts();
+    renderBars("bars1", picks1, (i) => ({ label: `Position ${i+1}`, color: "#6b7280" }));
+    renderBars("bars2", picks2, (i) => ({ label: COLORS[i].name, color: COLORS[i].hex }));
+    renderStatBadge("stat-badge1", picks1, "Position uniformity");
+    renderStatBadge("stat-badge2", picks2, "Colour uniformity");
+
+    const n1 = picks1.length, n2 = picks2.length;
+    document.getElementById("r1-meta").textContent = `${n1} picks · ${CIRCLE_COUNT} positions`;
+    document.getElementById("r2-meta").textContent = `${n2} picks · ${CIRCLE_COUNT} colours`;
+    document.getElementById("r1-expected").textContent = n1 > 0 ? `expected ${(n1/CIRCLE_COUNT).toFixed(1)} per slot` : "expected — per slot";
+    document.getElementById("r2-expected").textContent = n2 > 0 ? `expected ${(n2/CIRCLE_COUNT).toFixed(1)} per colour` : "expected — per colour";
+  });
+}
+
+function renderBars(containerId, picks, infoFn) {
+  const counts = Array(CIRCLE_COUNT).fill(0);
+  picks.forEach(p => counts[p]++);
+  const max = Math.max(...counts, 1);
+  const container = document.getElementById(containerId);
+  container.innerHTML = "";
+  counts.forEach((c, i) => {
+    const { label, color } = infoFn(i);
+    const isTop = c === max && max > 0;
+    const pct = (c / max) * 100;
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    row.innerHTML = `
+      <div class="bar-swatch" style="background:${color}"></div>
+      <div class="bar-label">${label}</div>
+      <div class="bar-track"><div class="bar-fill${isTop?" highlight":""}" style="width:${pct}%;background:${isTop?color:"rgba(255,255,255,0.18)"}"></div></div>
+      <div class="bar-count${isTop?" highlight":""}">${c}</div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function renderStatBadge(containerId, picks, label) {
+  const el = document.getElementById(containerId);
+  const n = picks.length;
+  if (n < 5) {
+    el.innerHTML = `<div class="waiting-msg">Need at least 5 responses for χ² test (${n} so far)</div>`;
+    return;
+  }
+  const counts = Array(CIRCLE_COUNT).fill(0);
+  picks.forEach(p => counts[p]++);
+  const { chi2, df, p } = chiSquareTest(counts, Array(CIRCLE_COUNT).fill(n / CIRCLE_COUNT));
+  const isRandom = parseFloat(p) >= 0.05;
+  el.innerHTML = `
+    <div class="stat-badge ${isRandom?"random":"biased"}">
+      <div class="stat-badge-top">
+        <div class="stat-dot ${isRandom?"green":"orange"}"></div>
+        <div class="stat-label ${isRandom?"green":"orange"}">${isRandom?"RANDOM  ·  no bias detected":"BIAS DETECTED  ·  non-uniform"}</div>
+      </div>
+      <div class="stat-details">
+        ${label} · χ²(${df}) = ${chi2} · p = ${p}${!isRandom?` <span class="highlight">< 0.05</span>`:""}
+      </div>
+    </div>
+  `;
+}
+
+// ─────────────────────────────────────────────
+// CLEAR DATA
+// ─────────────────────────────────────────────
+function showClearConfirm() {
+  document.getElementById("clear-btn").style.display = "none";
+  document.getElementById("clear-confirm").classList.add("show");
+}
+function hideClearConfirm() {
+  document.getElementById("clear-btn").style.display = "inline-block";
+  document.getElementById("clear-confirm").classList.remove("show");
+}
+async function clearAllData() {
+  hideClearConfirm();
+  await updateBin(API_KEY, BIN1, { picks: [] });
+  await updateBin(API_KEY, BIN2, { picks: [] });
+  picks1 = []; picks2 = [];
+  userDone1 = false; userDone2 = false;
+  userChoice1 = null; userChoice2 = null;
+  currentPick1 = null; currentPick2 = null;
+  try { sessionStorage.removeItem("user_pick1"); sessionStorage.removeItem("user_pick2"); } catch(_) {}
+  buildArena(1); buildArena(2);
+  document.getElementById("info1").className = "info-card default";
+  document.getElementById("info1").innerHTML = `<p>All circles are identical. Pick whichever one <em>feels right</em> — there are no wrong answers.</p>`;
+  document.getElementById("info2").className = "info-card default";
+  document.getElementById("info2").innerHTML = `<p>Now each circle has a different colour. Pick the one you're most drawn to.</p>`;
+  document.getElementById("confirm1").style.display = "none";
+  document.getElementById("confirm2").style.display = "none";
+  document.getElementById("next1-btn").style.display = "none";
+  document.getElementById("next2-btn").style.display = "none";
+  document.getElementById("tick1").style.display = "none";
+  document.getElementById("tick2").style.display = "none";
+  document.getElementById("arena-wrap1").classList.remove("locked");
+  document.getElementById("arena-wrap2").classList.remove("locked");
+  document.getElementById("center1").innerHTML = `<div class="icon">◯</div><div class="hint">pick one</div>`;
+  document.getElementById("center2").innerHTML = `<div class="icon">◉</div><div class="hint">pick one</div>`;
+  updateTabStates();
+  updateCounts();
+  switchTab("phase1");
+}
+
+// ─────────────────────────────────────────────
+// CHI-SQUARE MATH
+// ─────────────────────────────────────────────
+function chiSquareTest(observed, expected) {
+  const chi2 = observed.reduce((s,o,i) => s + Math.pow(o-expected[i],2)/expected[i], 0);
+  const df = observed.length - 1;
+  const p = 1 - chiSquareCDF(chi2, df);
+  return { chi2: chi2.toFixed(3), df, p: p.toFixed(4) };
+}
+function chiSquareCDF(x,k) { return x<=0?0:regularizedGammaP(k/2,x/2); }
+function regularizedGammaP(a,x) {
+  if(x<0)return 0; if(x===0)return 0;
+  if(x>=a+1)return 1-regularizedGammaQ(a,x);
+  let sum=1/a,term=1/a;
+  for(let n=1;n<200;n++){term*=x/(a+n);sum+=term;if(Math.abs(term)<1e-10)break;}
+  return sum*Math.exp(-x+a*Math.log(x)-logGamma(a));
+}
+function regularizedGammaQ(a,x) {
+  let b=x+1-a,c=1e30,d=1/b,h=d;
+  for(let i=1;i<=200;i++){
+    const an=-i*(i-a);b+=2;
+    d=an*d+b;if(Math.abs(d)<1e-30)d=1e-30;
+    c=b+an/c;if(Math.abs(c)<1e-30)c=1e-30;
+    d=1/d;h*=d*c;if(Math.abs(d*c-1)<1e-10)break;
+  }
+  return Math.exp(-x+a*Math.log(x)-logGamma(a))*h;
+}
+function logGamma(z) {
+  const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let y=z,x=z,tmp=x+5.5;
+  tmp-=(x+0.5)*Math.log(tmp);
+  let ser=1.000000000190015;
+  for(let j=0;j<6;j++){y+=1;ser+=c[j]/y;}
+  return -tmp+Math.log(2.5066282746310005*ser/x);
+}
+
+// ─────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────
+window.addEventListener("DOMContentLoaded", boot);
+</script>
+</body>
+</html>
